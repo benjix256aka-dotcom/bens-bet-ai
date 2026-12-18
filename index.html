@@ -35,6 +35,7 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <div><label for="away">Away team</label><input id="away" placeholder="Away team"></div>
 <div><label for="hxg">Home expected goals (0–5)</label><input id="hxg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.40"></div>
 <div><label for="axg">Away expected goals (0–5)</label><input id="axg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.10"></div>
+<div><label for="kickoff">Match kickoff (date and time)</label><input id="kickoff" type="datetime-local"></div>
 </div>
 <label class="check"><input id="verified" type="checkbox"><span>I checked both xG values against reliable sources.</span></label>
 <h2>Optional 1X2 bookmaker odds</h2><p class="small">Enter all three decimal odds above 1.00, or leave all blank. Odds are not independently verified.</p>
@@ -53,6 +54,19 @@ const el=id=>document.getElementById(id);
 function poisson(k,lambda){let p=Math.exp(-lambda);for(let i=1;i<=k;i++)p*=lambda/i;return p}
 function pct(x){return (100*x).toFixed(1)+"%"}
 function metric(label,value){return '<div class="metric"><span class="small">'+label+'</span><strong>'+value+'</strong></div>'}
+const PREDICTION_KEY="bensBetPreMatchPredictionsV1";
+function savePreMatchPrediction(home,away,kickoff,probabilities){
+ const kickoffMs=Date.parse(kickoff);
+ if(!Number.isFinite(kickoffMs)||kickoffMs<=Date.now())return false;
+ const candidates=[["HOME",probabilities.home],["DRAW",probabilities.draw],["AWAY",probabilities.away]];
+ if(candidates.some(x=>!Number.isFinite(x[1])))return false;
+ candidates.sort((a,b)=>b[1]-a[1]);
+ const record={id:home.toLowerCase()+"|"+away.toLowerCase()+"|"+new Date(kickoffMs).toISOString(),home,away,prediction:candidates[0][0],fairProbabilities:probabilities,kickoff:new Date(kickoffMs).toISOString(),recordedAt:new Date().toISOString(),model:"Poisson baseline dashboard"};
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(PREDICTION_KEY)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
+ rows=rows.filter(x=>x.id!==record.id);rows.push(record);
+ localStorage.setItem(PREDICTION_KEY,JSON.stringify(rows));
+ return record;
+}
 el("calculate").addEventListener("click",()=>{
  const home=el("home").value.trim(),away=el("away").value.trim();
  const hx=el("hxg").value,ax=el("axg").value,verified=el("verified").checked;
@@ -73,6 +87,8 @@ el("calculate").addEventListener("click",()=>{
  let decision="NO BET",extra="Probabilities calculated, but no bookmaker odds were entered.";
  let oddsHtml="";
  if(all){const o=odds.map(Number),imp=o.map(x=>1/x),sum=imp.reduce((x,y)=>x+y,0),probs=[wh,dr,wa],edges=probs.map((p,i)=>p-imp[i]/sum),idx=edges.indexOf(Math.max(...edges)),market=["Home","Draw","Away"][idx];decision=edges[idx]>0?"REVIEW ONLY":"NO BET";extra="Odds were entered by you and have not been independently verified.";oddsHtml='<h2>Odds comparison</h2><p>Largest model edge: <b>'+market+'</b> · '+(edges[idx]*100).toFixed(2)+' percentage points</p><p>Bookmaker overround: '+((sum-1)*100).toFixed(2)+'%</p>'}
- out.innerHTML='<p class="status">'+decision+'</p><p>'+extra+'</p><h2>'+home+' vs '+away+' · Model probabilities</h2><div class="metrics">'+metric("Home win",pct(wh))+metric("Draw",pct(dr))+metric("Away win",pct(wa))+metric("Over 2.5",pct(ov))+metric("Under 2.5",pct(un))+'</div><h2>Fair 1X2 odds</h2><div class="metrics">'+metric("Home",(1/wh).toFixed(2))+metric("Draw",(1/dr).toFixed(2))+metric("Away",(1/wa).toFixed(2))+'</div>'+oddsHtml+'<p class="small">Model estimates only. REVIEW ONLY is not a betting recommendation.</p>';
+ const saved=verified?savePreMatchPrediction(home,away,el("kickoff").value,{home:wh,draw:dr,away:wa}):false;
+ const saveNote=saved?"Pre-match prediction saved automatically to Played Matches.": "Prediction not saved: verify xG and enter a future kickoff date and time.";
+ out.innerHTML='<p class="status">'+decision+'</p><p>'+extra+'</p><p class="small">'+saveNote+'</p><h2>'+home+' vs '+away+' · Model probabilities</h2>'<div class="metrics">'+metric("Home win",pct(wh))+metric("Draw",pct(dr))+metric("Away win",pct(wa))+metric("Over 2.5",pct(ov))+metric("Under 2.5",pct(un))+'</div><h2>Fair 1X2 odds</h2><div class="metrics">'+metric("Home",(1/wh).toFixed(2))+metric("Draw",(1/dr).toFixed(2))+metric("Away",(1/wa).toFixed(2))+'</div>'+oddsHtml+'<p class="small">Model estimates only. REVIEW ONLY is not a betting recommendation.</p>';
 });
 </script></body></html>
