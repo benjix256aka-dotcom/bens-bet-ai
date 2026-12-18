@@ -8,7 +8,7 @@
 <div class="danger">A prediction is counted as a win or loss only when it was recorded before kickoff. If it was not recorded beforehand, mark it NO PREDICTION. Records are saved in this browser on this device only.</div>
 <section class="panel"><h2>Record a completed match</h2><form id="match-form">
 <div class="grid"><div><label for="home">Home team</label><input id="home" required placeholder="Home team"></div><div><label for="away">Away team</label><input id="away" required placeholder="Away team"></div>
-<div><label for="prediction">Bot's pre-match prediction</label><select id="prediction"><option value="HOME">Home win</option><option value="DRAW">Draw</option><option value="AWAY">Away win</option><option value="NONE">No prediction recorded</option></select></div>
+<div><label for="prediction">Bot's pre-match prediction</label><select id="prediction"><option value="AUTO">Use saved bot prediction automatically</option><option value="HOME">Home win</option><option value="DRAW">Draw</option><option value="AWAY">Away win</option><option value="NONE">No prediction recorded</option></select></div>
 <div><label for="playedAt">Match date</label><input id="playedAt" type="date" required></div>
 <div><label for="homeScore">Final home score</label><input id="homeScore" type="number" min="0" step="1" required></div><div><label for="awayScore">Final away score</label><input id="awayScore" type="number" min="0" step="1" required></div></div>
 <button type="submit">Save played match</button></form><p id="form-status" class="small" role="status"></p></section>
@@ -18,6 +18,13 @@ const KEY="bensBetPlayedMatchesV1";
 const $=id=>document.getElementById(id);
 function read(){try{const value=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(value)?value:[]}catch{return []}}
 function outcome(h,a){return h>a?"HOME":h<a?"AWAY":"DRAW"}
+const PREDICTION_KEY="bensBetPreMatchPredictionsV1";
+function findSavedPrediction(home,away,playedAt){
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(PREDICTION_KEY)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
+ const norm=s=>String(s||"").trim().toLowerCase().replace(/\\s+/g," ");
+ const day=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):""};
+ return rows.filter(x=>norm(x.home)===norm(home)&&norm(x.away)===norm(away)&&day(x.kickoff)===playedAt&&Date.parse(x.recordedAt)<Date.parse(x.kickoff)).sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt))[0]||null;
+}
 function label(v){return ({HOME:"Home win",DRAW:"Draw",AWAY:"Away win",NONE:"No prediction"})[v]||"Unverified"}
 function render(){
  const rows=read().sort((a,b)=>b.playedAt.localeCompare(a.playedAt));
@@ -41,8 +48,11 @@ function render(){
 $("match-form").addEventListener("submit",event=>{
  event.preventDefault();const h=Number($("homeScore").value),a=Number($("awayScore").value);
  if(!Number.isInteger(h)||!Number.isInteger(a)||h<0||a<0){$("form-status").textContent="Enter valid final scores.";return}
- const rows=read();rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),home:$("home").value.trim(),away:$("away").value.trim(),prediction:$("prediction").value,playedAt:$("playedAt").value,homeScore:h,awayScore:a,actual:outcome(h,a)});
- localStorage.setItem(KEY,JSON.stringify(rows));$("form-status").textContent="Match saved on this device.";event.target.reset();render();
+ const rows=read();const home=$("home").value.trim(),away=$("away").value.trim(),playedAt=$("playedAt").value;
+ let prediction=$("prediction").value,saved=null;
+ if(prediction==="AUTO"){saved=findSavedPrediction(home,away,playedAt);prediction=saved?saved.prediction:"NONE";}
+ rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),home,away,prediction,playedAt,homeScore:h,awayScore:a,actual:outcome(h,a),predictionRecordedAt:saved?.recordedAt||null,predictionSource:saved?"Saved verified pre-match analysis":"Manual / none"});
+ localStorage.setItem(KEY,JSON.stringify(rows));$("form-status").textContent=saved?"Match saved with the bot prediction recorded before kickoff.":prediction==="NONE"?"Match saved. No matching pre-match bot prediction was found, so it was not scored.":"Match saved on this device.";event.target.reset();render();
 });
 $("clear").addEventListener("click",()=>{if(confirm("Delete all played-match records saved on this device?")){localStorage.removeItem(KEY);render()}});
 $("playedAt").value=new Date().toISOString().slice(0,10);render();
