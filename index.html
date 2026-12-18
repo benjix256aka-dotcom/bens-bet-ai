@@ -26,10 +26,10 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 </head>
 <body><main>
 <header><h1>⚽ Bens Bet AI</h1><p class="sub">Football probability dashboard · Poisson baseline</p></header>
-<div class="notice">No live data is connected. You must enter expected goals (xG) yourself and verify them from reliable sources. Unverified or missing inputs mean NO BET.</div>
+<div class="notice">Fixtures are fetched separately from OddsRelay. Match statistics, expected goals (xG), lineups, injuries and bookmaker odds are not connected. Enter xG yourself and verify it from reliable sources. Unverified or missing inputs mean NO BET.</div>
 <section class="panel" id="fixtures-panel">
 <h2>📅 Upcoming Match Fixtures</h2>
-<p class="small">Automatically updated from football-data.org. Kickoff times shown in Uganda time (EAT).</p>
+<p class="small">Automatically updated from OddsRelay. Kickoff times shown in Uganda time (EAT).</p>
 <button id="refresh-fixtures" type="button">Refresh fixtures</button>
 <div id="fixtures-status" class="small" role="status" aria-live="polite">Loading verified fixtures…</div>
 <div id="fixtures-list"></div>
