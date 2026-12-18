@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Played Matches · Ben's Bet AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--muted:#aab8ca;--line:#34465d;--accent:#67d5ad;--warn:#f4c66a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:15px/1.5 system-ui,Arial,sans-serif}main{max-width:760px;margin:auto;padding:22px 14px 48px}h1{margin:14px 0 4px}h2{font-size:1.1rem}.muted,.small{color:var(--muted)}.small{font-size:.86rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:.9rem;margin:8px 0 5px;color:#d8e2ef}input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#101827;color:white;font-size:1rem}button,.back{display:inline-block;padding:12px 16px;border:0;border-radius:9px;background:var(--accent);color:#092218;font-weight:750;text-decoration:none;cursor:pointer;margin-top:12px}.danger{background:#302b20;border-left:4px solid var(--warn);padding:11px;border-radius:7px}.match{background:#101827;border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0}.tag{font-weight:800}.win{color:var(--accent)}.loss{color:#ff9b9b}.neutral{color:var(--warn)}.match-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<a class="back" href="/">← Dashboard</a><h1>Played Matches</h1><p class="muted">Track the bot's pre-match 1X2 prediction against the final score.</p>
+<div class="danger">A prediction is counted as a win or loss only when it was recorded before kickoff. If it was not recorded beforehand, mark it NO PREDICTION. Records are saved in this browser on this device only.</div>
+<section class="panel"><h2>Record a completed match</h2><form id="match-form">
+<div class="grid"><div><label for="home">Home team</label><input id="home" required placeholder="Home team"></div><div><label for="away">Away team</label><input id="away" required placeholder="Away team"></div>
+<div><label for="prediction">Bot's pre-match prediction</label><select id="prediction"><option value="HOME">Home win</option><option value="DRAW">Draw</option><option value="AWAY">Away win</option><option value="NONE">No prediction recorded</option></select></div>
+<div><label for="playedAt">Match date</label><input id="playedAt" type="date" required></div>
+<div><label for="homeScore">Final home score</label><input id="homeScore" type="number" min="0" step="1" required></div><div><label for="awayScore">Final away score</label><input id="awayScore" type="number" min="0" step="1" required></div></div>
+<button type="submit">Save played match</button></form><p id="form-status" class="small" role="status"></p></section>
+<section class="panel"><div class="match-head"><h2>Match history</h2><button id="clear" type="button">Clear history</button></div><div id="summary" class="small">No matches recorded yet.</div><div id="history"></div></section>
+</main><script>
+const KEY="bensBetPlayedMatchesV1";
+const $=id=>document.getElementById(id);
+function read(){try{const value=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(value)?value:[]}catch{return []}}
+function outcome(h,a){return h>a?"HOME":h<a?"AWAY":"DRAW"}
+function label(v){return ({HOME:"Home win",DRAW:"Draw",AWAY:"Away win",NONE:"No prediction"})[v]||"Unverified"}
+function render(){
+ const rows=read().sort((a,b)=>b.playedAt.localeCompare(a.playedAt));
+ const counted=rows.filter(x=>x.prediction!=="NONE"),correct=counted.filter(x=>x.prediction===x.actual).length;
+ $("summary").textContent=rows.length+" played match(es) · "+correct+" correct of "+counted.length+" recorded predictions"+(counted.length?" ("+(100*correct/counted.length).toFixed(1)+"% accuracy)":"");
+ $("history").replaceChildren();
+ if(!rows.length){$("history").textContent="No played matches saved on this device.";return}
+ for(const row of rows){
+  const card=document.createElement("article");card.className="match";
+  const head=document.createElement("div");head.className="match-head";
+  const teams=document.createElement("strong");teams.textContent=row.home+" "+row.homeScore+" – "+row.awayScore+" "+row.away;
+  const date=document.createElement("span");date.className="small";date.textContent=row.playedAt;
+  head.append(teams,date);
+  const prediction=document.createElement("p");prediction.textContent="Bot prediction: "+label(row.prediction);
+  const actual=document.createElement("p");actual.textContent="Actual result: "+label(row.actual);
+  const verdict=document.createElement("p");verdict.className="tag "+(row.prediction==="NONE"?"neutral":row.prediction===row.actual?"win":"loss");verdict.textContent=row.prediction==="NONE"?"NOT SCORED — no pre-match prediction":row.prediction===row.actual?"PREDICTION CORRECT":"PREDICTION INCORRECT";
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";remove.addEventListener("click",()=>{localStorage.setItem(KEY,JSON.stringify(read().filter(x=>x.id!==row.id)));render()});
+  card.append(head,prediction,actual,verdict,remove);$("history").append(card);
+ }
+}
+$("match-form").addEventListener("submit",event=>{
+ event.preventDefault();const h=Number($("homeScore").value),a=Number($("awayScore").value);
+ if(!Number.isInteger(h)||!Number.isInteger(a)||h<0||a<0){$("form-status").textContent="Enter valid final scores.";return}
+ const rows=read();rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),home:$("home").value.trim(),away:$("away").value.trim(),prediction:$("prediction").value,playedAt:$("playedAt").value,homeScore:h,awayScore:a,actual:outcome(h,a)});
+ localStorage.setItem(KEY,JSON.stringify(rows));$("form-status").textContent="Match saved on this device.";event.target.reset();render();
+});
+$("clear").addEventListener("click",()=>{if(confirm("Delete all played-match records saved on this device?")){localStorage.removeItem(KEY);render()}});
+$("playedAt").value=new Date().toISOString().slice(0,10);render();
+</script></body></html>
