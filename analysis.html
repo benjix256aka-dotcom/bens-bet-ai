@@ -19,7 +19,7 @@
 <div><label for="statsTimestamp">Statistics checked at *</label><input id="statsTimestamp" type="datetime-local" required></div>
 </div>
 <label class="check"><input id="statsConfirmed" type="checkbox" required><span>I have checked the xG/performance inputs against the named source.</span></label>
-<label class="check"><input id="teamNewsConfirmed" type="checkbox" required><span>I have checked injuries, suspensions and lineup status; any unavailable item is explicitly treated as UNVERIFIED.</span></label>
+<div class="grid"><div><label for="teamNewsSource">Team-news source *</label><input id="teamNewsSource" required></div><div><label for="injuryStatus">Verified injuries / suspensions status *</label><input id="injuryStatus" placeholder="e.g. Official report: no absences" required></div><div><label for="lineupStatus">Confirmed lineup status *</label><input id="lineupStatus" placeholder="e.g. Official starting XI confirmed" required></div></div><label class="check"><input id="teamNewsConfirmed" type="checkbox" required><span>I checked the named source for injuries, suspensions and confirmed starting lineups.</span></label>
 </section>
 <section class="panel"><h2>3. Bookmaker odds</h2><div class="grid">
 <div><label for="oddsSource">Bookmaker / odds source *</label><input id="oddsSource" required></div>
