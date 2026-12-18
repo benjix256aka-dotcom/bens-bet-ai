@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Bens Bet AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--muted:#aab8ca;--line:#34465d;--accent:#67d5ad;--warn:#f4c66a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px/1.5 system-ui,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 48px}h1{margin:0;font-size:2rem}h2{font-size:1.15rem;margin:22px 0 10px}
+.sub,.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+label{display:block;font-size:.9rem;color:#d8e2ef;margin-bottom:6px}
+input{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#101827;color:white;font-size:1rem}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 0}.check input{width:auto;margin-top:5px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#092218;font-weight:750;font-size:1rem;margin-top:14px}
+.notice{border-left:4px solid var(--warn);padding:10px 12px;background:#302b20;border-radius:6px;color:#f7e6bd}
+#result{display:none}.status{font-size:1.25rem;font-weight:800;margin:0 0 8px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{background:#101827;padding:12px;border-radius:10px}.metric strong{display:block;font-size:1.25rem}
+.small{font-size:.85rem;color:var(--muted)}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.odds{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body><main>
+<header><h1>⚽ Bens Bet AI</h1><p class="sub">Football probability dashboard · Poisson baseline</p></header>
+<div class="notice">No live data is connected. You must enter expected goals (xG) yourself and verify them from reliable sources. Unverified or missing inputs mean NO BET.</div>
+<section class="panel">
+<h2>Match details</h2>
+<div class="grid">
+<div><label for="home">Home team</label><input id="home" placeholder="Home team"></div>
+<div><label for="away">Away team</label><input id="away" placeholder="Away team"></div>
+<div><label for="hxg">Home expected goals (0–5)</label><input id="hxg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.40"></div>
+<div><label for="axg">Away expected goals (0–5)</label><input id="axg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.10"></div>
+</div>
+<label class="check"><input id="verified" type="checkbox"><span>I checked both xG values against reliable sources.</span></label>
+<h2>Optional 1X2 bookmaker odds</h2><p class="small">Enter all three decimal odds above 1.00, or leave all blank. Odds are not independently verified.</p>
+<div class="odds">
+<div><label for="oh">Home odds</label><input id="oh" type="number" min="0" step=".01" placeholder="Optional"></div>
+<div><label for="od">Draw odds</label><input id="od" type="number" min="0" step=".01" placeholder="Optional"></div>
+<div><label for="oa">Away odds</label><input id="oa" type="number" min="0" step=".01" placeholder="Optional"></div>
+</div>
+<button id="calculate">Calculate probabilities</button>
+</section>
+<section class="panel" id="result" aria-live="polite"></section>
+<p class="small">This is a simple independent-Poisson calculator, not a trained or accuracy-validated machine-learning model. It does not fetch fixtures, statistics, injuries, lineups or live odds. Estimates are not guarantees. Bet responsibly.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function poisson(k,lambda){let p=Math.exp(-lambda);for(let i=1;i<=k;i++)p*=lambda/i;return p}
+function pct(x){return (100*x).toFixed(1)+"%"}
+function metric(label,value){return '<div class="metric"><span class="small">'+label+'</span><strong>'+value+'</strong></div>'}
+el("calculate").addEventListener("click",()=>{
+ const home=el("home").value.trim(),away=el("away").value.trim();
+ const hx=el("hxg").value,ax=el("axg").value,verified=el("verified").checked;
+ const out=el("result");out.style.display="block";
+ const noBet=reason=>{out.innerHTML='<p class="status">NO BET</p><p>'+reason+'</p>';};
+ if(!home||!away){noBet("Enter both team names.");return}
+ if(!verified){noBet("Expected-goals inputs have not been verified.");return}
+ if(hx===""||ax===""){noBet("Enter both expected-goals values.");return}
+ const h=Number(hx),a=Number(ax);
+ if(!Number.isFinite(h)||!Number.isFinite(a)||h<0||h>5||a<0||a>5){noBet("Both expected-goals values must be between 0 and 5.");return}
+ const odds=[el("oh").value,el("od").value,el("oa").value];
+ const any=odds.some(v=>v!==""),all=odds.every(v=>v!==""&&Number(v)>1);
+ if(any&&!all){noBet("For odds comparison, enter all three valid 1X2 odds above 1.00, or leave all blank.");return}
+ const n=15,ph=Array.from({length:n+1},(_,i)=>poisson(i,h)),pa=Array.from({length:n+1},(_,i)=>poisson(i,a));
+ let wh=0,dr=0,wa=0,ov=0,total=0;
+ for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){let p=ph[i]*pa[j];total+=p;if(i>j)wh+=p;else if(i===j)dr+=p;else wa+=p;if(i+j>=3)ov+=p}
+ wh/=total;dr/=total;wa/=total;ov/=total;const un=1-ov;
+ let decision="NO BET",extra="Probabilities calculated, but no bookmaker odds were entered.";
+ let oddsHtml="";
+ if(all){const o=odds.map(Number),imp=o.map(x=>1/x),sum=imp.reduce((x,y)=>x+y,0),probs=[wh,dr,wa],edges=probs.map((p,i)=>p-imp[i]/sum),idx=edges.indexOf(Math.max(...edges)),market=["Home","Draw","Away"][idx];decision=edges[idx]>0?"REVIEW ONLY":"NO BET";extra="Odds were entered by you and have not been independently verified.";oddsHtml='<h2>Odds comparison</h2><p>Largest model edge: <b>'+market+'</b> · '+(edges[idx]*100).toFixed(2)+' percentage points</p><p>Bookmaker overround: '+((sum-1)*100).toFixed(2)+'%</p>'}
+ out.innerHTML='<p class="status">'+decision+'</p><p>'+extra+'</p><h2>'+home+' vs '+away+' · Model probabilities</h2><div class="metrics">'+metric("Home win",pct(wh))+metric("Draw",pct(dr))+metric("Away win",pct(wa))+metric("Over 2.5",pct(ov))+metric("Under 2.5",pct(un))+'</div><h2>Fair 1X2 odds</h2><div class="metrics">'+metric("Home",(1/wh).toFixed(2))+metric("Draw",(1/dr).toFixed(2))+metric("Away",(1/wa).toFixed(2))+'</div>'+oddsHtml+'<p class="small">Model estimates only. REVIEW ONLY is not a betting recommendation.</p>';
+});
+</script></body></html>
