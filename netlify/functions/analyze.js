@@ -58,10 +58,16 @@ function marketRows(name, oddsMap, fairMap, labels, minEdge) {
       market: labels[key], odds: odds[i],
       impliedProbability: implied, noVigProbability: noVig,
       fairProbability: fair, edge, ev,
-      overround, eligible: edge >= minEdge && ev > 0
+      overround, eligible: edge >= minEdge && ev > 0,
+      keyRisk: "Poisson baseline and user-supplied inputs are not independently validated."
     };
   });
-  return { market: name, status: "CALCULATED", overround, rows };
+  const strongest = rows.reduce((best, row) => !best || row.fairProbability > best.fairProbability ? row : best, null);
+  return {
+    market: name, status: "CALCULATED", overround, rows,
+    strongestCase: strongest ? strongest.market + " has the highest model fair probability (" + (strongest.fairProbability * 100).toFixed(2) + "%)." : "UNVERIFIED",
+    countercase: "The Poisson estimate may miss match-specific factors; user-entered sources and prices are not independently authenticated."
+  };
 }
 
 export default async (request) => {
@@ -80,8 +86,8 @@ export default async (request) => {
   if (!String(v.statsTimestamp || "").trim() || !Number.isFinite(Date.parse(v.statsTimestamp))) missing.push("Statistics timestamp");
   if (v.teamNewsConfirmed !== true) missing.push("Injuries, suspensions and lineup review confirmation");
   if (!String(v.teamNewsSource || "").trim()) missing.push("Team-news source");
-  if (!String(v.injuryStatus || "").trim() || /unverified|unknown|unavailable|not released|not confirmed/i.test(String(v.injuryStatus))) missing.push("Verified injury/suspension status");
-  if (!String(v.lineupStatus || "").trim() || /unverified|unknown|unavailable|not released|not confirmed/i.test(String(v.lineupStatus))) missing.push("Confirmed lineup status");
+  if (!String(v.injuryStatus || "").trim() || /unverified|unknown|unavailable|not available|not released|not confirmed|awaiting|pending/i.test(String(v.injuryStatus))) missing.push("Verified injury/suspension status");
+  if (!String(v.lineupStatus || "").trim() || /unverified|unknown|unavailable|not available|not released|not confirmed|awaiting|pending/i.test(String(v.lineupStatus))) missing.push("Confirmed lineup status");
   if (v.oddsConfirmed !== true) missing.push("Bookmaker odds verification confirmation");
   if (!String(v.oddsSource || "").trim()) missing.push("Bookmaker/source name");
   if (!String(v.oddsTimestamp || "").trim() || !Number.isFinite(Date.parse(v.oddsTimestamp))) missing.push("Odds timestamp");
