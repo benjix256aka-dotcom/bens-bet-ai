@@ -26,21 +26,8 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 </head>
 <body><main>
 <header><h1>⚽ Bens Bet AI</h1><p><a href="/analysis.html" style="display:inline-block;padding:10px 14px;border-radius:9px;background:#67d5ad;color:#092218;text-decoration:none;font-weight:700">Open verified multi-market analysis →</a></p><p class="sub">Football probability dashboard · Poisson baseline</p></header>
-<div class="notice">Fixtures are fetched separately from OddsRelay. Match statistics, expected goals (xG), lineups, injuries and bookmaker odds are not connected. Enter xG yourself and verify it from reliable sources. Unverified or missing inputs mean NO BET.</div>
+<div class="notice">Enter match details manually. Match statistics, expected goals (xG), lineups, injuries and bookmaker odds must be checked separately from reliable sources. Unverified or missing inputs mean NO BET.</div>
 <section class="panel" id="played-panel"><h2>🏁 Played Matches</h2><p class="small">Review completed matches, compare the bot’s recorded pre-match prediction with the final score, and track prediction accuracy.</p><a href="/played.html" style="display:inline-block;padding:11px 14px;border-radius:9px;background:#67d5ad;color:#092218;text-decoration:none;font-weight:750">Open Played Matches →</a></section>
-<section class="panel" id="fixtures-panel">
-<h2>📅 Upcoming Match Fixtures</h2>
-<p class="small">Automatically updated from OddsRelay. Kickoff times shown in Uganda time (EAT).</p>
-<button id="refresh-fixtures" type="button">Refresh fixtures</button>
-<div id="fixtures-status" class="small" role="status" aria-live="polite">Loading verified fixtures…</div>
-<div id="fixtures-list"></div>
-</section>
-<section class="panel" id="popular-panel">
-<h2>⭐ Popular Matches</h2>
-<p class="small">Featured upcoming fixtures from OddsRelay. “Top” here means upcoming fixtures, not a measured popularity ranking. No match is a sure win: predictions stay UNVERIFIED / NO BET until statistics, team news, lineups and fresh bookmaker odds are checked in the analysis tool.</p>
-<div id="popular-status" class="small" role="status" aria-live="polite">Waiting for fixtures…</div>
-<div id="popular-list"></div>
-</section>
 <section class="panel">
 <h2>Match details</h2>
 <div class="grid">
@@ -62,57 +49,6 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <p class="small">This is a simple independent-Poisson calculator, not a trained or accuracy-validated machine-learning model. It does not fetch fixtures, statistics, injuries, lineups or live odds. Estimates are not guarantees. Bet responsibly.</p>
 </main>
 <script>
-async function loadFixtures(){
- const status=document.getElementById("fixtures-status"),list=document.getElementById("fixtures-list"),button=document.getElementById("refresh-fixtures");
- button.disabled=true;status.textContent="Loading upcoming fixtures…";list.innerHTML="";
- try{
-  const response=await fetch("/.netlify/functions/fixtures");
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Fixture provider unavailable.");
-  if(!Array.isArray(data.matches)||!data.matches.length){status.textContent="No scheduled fixtures returned for the next 7 days.";return}
-  status.textContent=data.matches.length+" scheduled fixture(s) · Source: OddsRelay · Uganda region";
-  const popularStatus=document.getElementById("popular-status"),popularList=document.getElementById("popular-list");
-  popularList.replaceChildren();
-  const featured=data.matches.slice(0,5);
-  popularStatus.textContent=featured.length+" featured fixture(s) · Prediction status: UNVERIFIED — NO BET until full checks pass.";
-  for(const match of featured){
-   const card=document.createElement("article");card.className="metric";card.style.marginTop="10px";
-   const meta=document.createElement("span");meta.className="small";
-   const date=new Date(match.commence_time);
-   meta.textContent=(match.competition_key||match.sport_title||"Football")+" · "+(Number.isFinite(date.getTime())?date.toLocaleString("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"})+" EAT":"Kickoff UNVERIFIED");
-   const teams=document.createElement("strong");teams.textContent=(match.home_team||"Home")+" vs "+(match.away_team||"Away");
-   const prediction=document.createElement("p");prediction.className="small";prediction.textContent="Prediction: UNVERIFIED · NO BET";
-   const analyse=document.createElement("button");analyse.type="button";analyse.textContent="Analyse this match";
-   analyse.addEventListener("click",()=>{
-    document.getElementById("home").value=match.home_team||"";
-    document.getElementById("away").value=match.away_team||"";
-    document.getElementById("hxg").value="";document.getElementById("axg").value="";
-    document.getElementById("verified").checked=false;
-    document.getElementById("result").style.display="none";
-    document.getElementById("home").scrollIntoView({behavior:"smooth",block:"center"});
-   });
-   card.append(meta,teams,prediction,analyse);popularList.append(card);
-  }
-  list.innerHTML=data.matches.map(match=>{
-   const kickoff=new Date(match.commence_time);
-   const time=new Intl.DateTimeFormat("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"}).format(kickoff);
-   const home=String(match.home_team||"Unknown team"),away=String(match.away_team||"Unknown team");
-   const league=String(match.competition_key||match.sport_title||"Competition");
-   return '<article class="metric" style="margin-top:10px"><span class="small">'+league+' · '+time+' EAT</span><strong>'+home+' vs '+away+'</strong><button type="button" data-home="'+encodeURIComponent(home)+'" data-away="'+encodeURIComponent(away)+'" class="analyse-fixture">Analyse match</button></article>';
-  }).join("");
-  list.querySelectorAll(".analyse-fixture").forEach(button=>button.addEventListener("click",()=>{
-   document.getElementById("home").value=decodeURIComponent(button.dataset.home);
-   document.getElementById("away").value=decodeURIComponent(button.dataset.away);
-   document.getElementById("hxg").value="";document.getElementById("axg").value="";
-   document.getElementById("verified").checked=false;
-   document.getElementById("result").style.display="none";
-   document.getElementById("home").scrollIntoView({behavior:"smooth",block:"center"});
-  }));
- }catch(error){status.textContent="Fixtures unavailable: "+error.message+" Check the API key and try again."}
- finally{button.disabled=false}
-}
-document.getElementById("refresh-fixtures").addEventListener("click",loadFixtures);
-loadFixtures();
 const el=id=>document.getElementById(id);
 function poisson(k,lambda){let p=Math.exp(-lambda);for(let i=1;i<=k;i++)p*=lambda/i;return p}
 function pct(x){return (100*x).toFixed(1)+"%"}
