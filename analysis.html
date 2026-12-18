@@ -45,6 +45,22 @@
 <script>
 const $=id=>document.getElementById(id);
 const num=id=>Number($(id).value);
+const PREDICTION_KEY="bensBetPreMatchPredictionsV1";
+function savePreMatchPrediction(data){
+ const kickoffText=$("kickoff").value.trim(),kickoffMs=Date.parse(kickoffText);
+ const fair=data.fairProbabilities;
+ if(!Number.isFinite(kickoffMs)||kickoffMs<=Date.now()||!fair)return false;
+ const home=$("home").value.trim(),away=$("away").value.trim();
+ if(!home||!away)return false;
+ const candidates=[["HOME",fair.home],["DRAW",fair.draw],["AWAY",fair.away]].filter(x=>Number.isFinite(x[1]));
+ if(candidates.length!==3)return false;
+ candidates.sort((x,y)=>y[1]-x[1]);
+ const record={id:home.toLowerCase()+"|"+away.toLowerCase()+"|"+new Date(kickoffMs).toISOString(),home,away,prediction:candidates[0][0],fairProbabilities:fair,kickoff:new Date(kickoffMs).toISOString(),recordedAt:new Date().toISOString(),model:data.model||"Poisson baseline"};
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(PREDICTION_KEY)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
+ rows=rows.filter(x=>x.id!==record.id);rows.push(record);
+ localStorage.setItem(PREDICTION_KEY,JSON.stringify(rows));
+ return record;
+}
 function td(row,keys){const tr=document.createElement("tr");for(const key of keys){const cell=document.createElement("td");let value=row[key];if(typeof value==="number"){if(["odds"].includes(key))value=value.toFixed(2);else if(key==="stakeAmount")value=value===null?"UNVERIFIED":value.toFixed(2);else value=(value*100).toFixed(2)+"%"}cell.textContent=value??"UNVERIFIED";tr.appendChild(cell)}return tr}
 $("analysis-form").addEventListener("submit",async event=>{
  event.preventDefault();const button=$("run");button.disabled=true;$("status").textContent="Analysing inputs…";$("results").hidden=true;
@@ -58,13 +74,13 @@ $("analysis-form").addEventListener("submit",async event=>{
  };
  try{
   const response=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const data=await response.json();$("results").hidden=false;
+  const data=await response.json();let savedPrediction=null;if(response.ok&&data.fairProbabilities)savedPrediction=savePreMatchPrediction(data);$("results").hidden=false;
   $("summary").textContent=data.status+" · "+data.decision+(data.missing?.length?" · Missing: "+data.missing.join("; "):"");
   $("summary").className=data.decision==="NO BET"?"bad":"good";
   $("tables").replaceChildren();
   if(data.markets){for(const group of data.markets){const heading=document.createElement("h3");heading.textContent=group.market+" · "+group.status+(group.overround!==undefined?" · Overround "+(group.overround*100).toFixed(2)+"%":"");$("tables").appendChild(heading);if(group.strongestCase){const note=document.createElement("p");note.textContent="Strongest model case: "+group.strongestCase+" Countercase: "+group.countercase;$("tables").appendChild(note)}const wrap=document.createElement("div");wrap.className="tablewrap";const table=document.createElement("table");const head=document.createElement("tr");["Outcome","Odds","Raw implied","No-vig implied","Fair","Edge","EV","Stake %","Stake amount","Decision","Key risk"].forEach(s=>{const th=document.createElement("th");th.textContent=s;head.appendChild(th)});table.appendChild(head);for(const row of group.rows){const display={outcome:row.market,odds:row.odds,raw:row.impliedProbability,noVig:row.noVigProbability,fair:row.fairProbability,edge:row.edge,ev:row.ev,stakePercent:row.stakePercent,stakeAmount:row.stakeAmount,decision:row.decision,keyRisk:row.keyRisk};table.appendChild(td(display,["outcome","odds","raw","noVig","fair","edge","ev","stakePercent","stakeAmount","decision","keyRisk"]))}wrap.appendChild(table);$("tables").appendChild(wrap)}}
   else if(data.missing){const list=document.createElement("ul");for(const item of data.missing){const li=document.createElement("li");li.textContent=item;list.appendChild(li)}$("tables").appendChild(list)}
-  $("status").textContent=response.ok?"Analysis completed.":"Analysis stopped; review the missing inputs.";
+  $("status").textContent=response.ok?(savedPrediction?"Analysis completed. Pre-match bot prediction saved automatically.":"Analysis completed. Prediction not saved: enter a valid future kickoff time before analysing."):"Analysis stopped; review the missing inputs.";
  }catch(error){$("status").textContent="Analysis service unavailable: "+error.message+" · Default: NO BET"}
  finally{button.disabled=false}
 });
@@ -89,7 +105,7 @@ async function loadAnalysisFixtures(){
     document.getElementById("home").value=match.home_team||"";
     document.getElementById("away").value=match.away_team||"";
     document.getElementById("competition").value=match.competition_key||match.sport_title||"";
-    document.getElementById("kickoff").value=Number.isFinite(kickoff.getTime())?kickoff.toLocaleString("en-GB",{timeZone:"Africa/Kampala",dateStyle:"medium",timeStyle:"short"})+" EAT":"UNVERIFIED";
+    document.getElementById("kickoff").value=Number.isFinite(kickoff.getTime())?kickoff.toISOString():"UNVERIFIED";
     document.getElementById("hxg").value="";document.getElementById("axg").value="";
     document.getElementById("statsConfirmed").checked=false;document.getElementById("teamNewsConfirmed").checked=false;document.getElementById("oddsConfirmed").checked=false;
     document.getElementById("results").hidden=true;
