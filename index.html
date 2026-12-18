@@ -63,12 +63,12 @@ async function loadFixtures(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Fixture provider unavailable.");
   if(!Array.isArray(data.matches)||!data.matches.length){status.textContent="No scheduled fixtures returned for the next 7 days.";return}
-  status.textContent=data.matches.length+" scheduled fixture(s) · Source: football-data.org";
+  status.textContent=data.matches.length+" scheduled fixture(s) · Source: OddsRelay · Uganda region";
   list.innerHTML=data.matches.map(match=>{
-   const kickoff=new Date(match.utcDate);
+   const kickoff=new Date(match.commence_time);
    const time=new Intl.DateTimeFormat("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"}).format(kickoff);
-   const home=String(match.homeTeam?.name||"Unknown team"),away=String(match.awayTeam?.name||"Unknown team");
-   const league=String(match.competition?.name||"Competition");
+   const home=String(match.home_team||"Unknown team"),away=String(match.away_team||"Unknown team");
+   const league=String(match.competition_key||match.sport_title||"Competition");
    return '<article class="metric" style="margin-top:10px"><span class="small">'+league+' · '+time+' EAT</span><strong>'+home+' vs '+away+'</strong><button type="button" data-home="'+encodeURIComponent(home)+'" data-away="'+encodeURIComponent(away)+'" class="analyse-fixture">Analyse match</button></article>';
   }).join("");
   list.querySelectorAll(".analyse-fixture").forEach(button=>button.addEventListener("click",()=>{
