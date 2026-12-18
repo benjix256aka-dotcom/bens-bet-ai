@@ -79,6 +79,9 @@ export default async (request) => {
   if (!String(v.statsSource || "").trim()) missing.push("Statistics source");
   if (!String(v.statsTimestamp || "").trim() || !Number.isFinite(Date.parse(v.statsTimestamp))) missing.push("Statistics timestamp");
   if (v.teamNewsConfirmed !== true) missing.push("Injuries, suspensions and lineup review confirmation");
+  if (!String(v.teamNewsSource || "").trim()) missing.push("Team-news source");
+  if (!String(v.injuryStatus || "").trim() || /unverified|unknown|unavailable|not released|not confirmed/i.test(String(v.injuryStatus))) missing.push("Verified injury/suspension status");
+  if (!String(v.lineupStatus || "").trim() || /unverified|unknown|unavailable|not released|not confirmed/i.test(String(v.lineupStatus))) missing.push("Confirmed lineup status");
   if (v.oddsConfirmed !== true) missing.push("Bookmaker odds verification confirmation");
   if (!String(v.oddsSource || "").trim()) missing.push("Bookmaker/source name");
   if (!String(v.oddsTimestamp || "").trim() || !Number.isFinite(Date.parse(v.oddsTimestamp))) missing.push("Odds timestamp");
@@ -103,8 +106,8 @@ export default async (request) => {
   ];
 
   const bankroll = input.bankroll;
-  const fractionalKelly = finite(input.fractionalKelly) ? Math.min(1, Math.max(0, input.fractionalKelly)) : 0.25;
-  const maxStakePct = finite(input.maxStakePct) ? Math.min(0.02, Math.max(0, input.maxStakePct)) : 0.02;
+  const fractionalKelly = 0.25;
+  const maxStakePct = 0.02;
   const bankrollValid = finite(bankroll) && bankroll > 0;
   const recommendations = [];
   for (const group of markets) {
@@ -127,6 +130,7 @@ export default async (request) => {
     fairProbabilities: fair,
     rules: { minimumEdge: minEdge, edgeBasis: "fair probability minus de-vigged implied probability", fractionalKelly, maxStakePct, parlays: "DISABLED" },
     bankroll: bankrollValid ? bankroll : "UNVERIFIED",
+    currency: String(input.currency || "UNVERIFIED"),
     markets,
     recommendationCount: recommendations.length,
     caution: "User confirmations and entered sources are not independently authenticated by this function. Verify source data before staking."
