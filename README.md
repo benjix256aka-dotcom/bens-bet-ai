@@ -1,29 +1,35 @@
-# Bens Bet AI
+# Ben's Bet AI
 
-A conservative football probability dashboard using a transparent independent-Poisson baseline.
+A conservative football prediction dashboard with a strict **UNVERIFIED → NO BET** default.
 
-## Deploy on Netlify
+## Interfaces
 
-1. Sign in to https://app.netlify.com/ with GitHub.
-2. Choose **Add new project** → **Import an existing project**.
-3. Choose GitHub and authorize Netlify to access `benjix256aka-dotcom/bens-bet-ai`.
-4. Select the `main` branch.
-5. Set **Build command** to blank (no build command is needed).
-6. Set **Publish directory** to `.`.
-7. Deploy the site.
+- `index.html`: existing fixtures dashboard.
+- `analysis.html`: verified-input market analysis for 1X2, Over/Under 2.5 and BTTS.
+- `netlify/functions/analyze.js`: server-side probability, odds, EV and stake calculations.
+- `CHATGPT_BOT_INSTRUCTIONS.md`: reusable instructions for running the matching prediction assistant in ChatGPT.
+- `netlify/functions/fixtures.js`: fixture retrieval from OddsRelay.
+- `netlify/functions/odds-quote.js`: OddsRelay cost preview only; it does not retrieve bookmaker prices.
+- `predict.py`: original Python Poisson baseline.
+- `tests/test_predict.py`: Python engine tests.
 
-Netlify will publish the static dashboard from `index.html`. After deployment, Netlify will show the website URL.
+## Deployment
 
-## Files
+Netlify should be connected to `benjix256aka-dotcom/bens-bet-ai`, branch `main`, with publish directory `.` and no build command. The OddsRelay secret must remain in Netlify environment variables as `ODDSRELAY_KEY`; never put it in browser code or commit it to GitHub.
 
-- `index.html`: mobile-friendly browser dashboard (static hosting).
-- `netlify.toml`: Netlify publish configuration.
-- `predict.py`: Python probability engine.
-- `tests/test_predict.py`: automated Python tests.
-- `requirements.txt`: retained for local Streamlit development; Netlify does not install it for this static site.
+The new feature is proposed in pull request #1 on branch `feature/verified-bet-engine`. It is not live on the production site until the pull request is reviewed, merged into `main`, and Netlify deploys the updated commit.
 
-## Important limitations
+## Quantitative rules
 
-This is a baseline calculator, not a trained or accuracy-validated machine-learning model. It does not fetch fixtures, team statistics, injuries, lineups, or live bookmaker odds. The user must enter expected goals and explicitly confirm they have verified them. Odds are user-entered and are not independently checked. Missing or unverified inputs result in **NO BET**; a calculated edge is for review only, not a betting recommendation.
+- Requires source names and timestamps for statistics and odds, explicit confirmation of team-news review, an injury/suspension status and a confirmed lineup status.
+- Odds older than 30 minutes, missing sources, missing lineups, incomplete odds, or invalid xG result in **UNVERIFIED / NO BET**.
+- Fair probabilities are estimated from supplied home/away xG using an independent Poisson baseline. This is not a trained or accuracy-validated machine-learning model.
+- Calculates raw implied probabilities, market overround, de-vigged implied probabilities, fair probabilities, edge and EV.
+- A candidate requires at least **4.00 percentage points** of edge versus de-vigged implied probability and positive EV.
+- Stake sizing is fixed at 0.25 fractional Kelly, capped at 2% of bankroll per single. Parlays are disabled.
+- Player props are not currently modeled.
+- Odds and data entered by a user are not independently authenticated by this application. A confirmation checkbox is not proof that a source is correct.
 
-Never treat model probabilities as guarantees. Check data quality independently and bet responsibly.
+## Responsible use
+
+Model probabilities are estimates, not guarantees. Never invent missing inputs or treat a candidate as a guaranteed win. If the evidence is incomplete, do not bet.

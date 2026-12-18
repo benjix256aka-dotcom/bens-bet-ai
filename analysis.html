@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Verified Match Analysis · Ben's Bet AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--muted:#aab8ca;--line:#34465d;--accent:#67d5ad;--warn:#f4c66a;--bad:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:15px/1.5 system-ui,Arial,sans-serif}main{max-width:900px;margin:auto;padding:22px 14px 48px}h1{margin:0}h2{font-size:1.08rem;margin:18px 0 10px}.muted,.small{color:var(--muted)}.small{font-size:.85rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}label{display:block;color:#d8e2ef;font-size:.88rem;margin:7px 0 5px}input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#101827;color:white;font-size:1rem}.check{display:flex;gap:9px;align-items:flex-start;margin:12px 0}.check input{width:auto;margin-top:5px}button,.back{display:inline-block;border:0;border-radius:9px;background:var(--accent);color:#092218;font-weight:750;padding:12px 16px;text-decoration:none;cursor:pointer}button:disabled{opacity:.55}#status{white-space:pre-wrap}.danger{border-left:4px solid var(--warn);background:#302b20;padding:12px;border-radius:7px}.good{color:var(--accent)}.bad{color:var(--bad)}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:.86rem}th{color:#d7e3ef}.pill{font-weight:800}.risk{color:var(--warn)}@media(max-width:600px){.grid,.grid3{grid-template-columns:1fr}}
+</style></head><body><main>
+<a class="back" href="/">← Dashboard</a>
+<header style="margin-top:18px"><h1>Verified Match Analysis</h1><p class="muted">1X2 · Over/Under 2.5 · BTTS · strict NO BET controls</p></header>
+<div class="danger">This calculator does not independently verify manually entered statistics or bookmaker odds. You must supply source names, timestamps and confirmations. Missing required inputs produce UNVERIFIED / NO BET. Odds must be from the last 30 minutes.</div>
+<form id="analysis-form">
+<section class="panel"><h2>1. Match details</h2><div class="grid">
+<div><label for="home">Home team *</label><input id="home" required></div><div><label for="away">Away team *</label><input id="away" required></div>
+<div><label for="competition">Competition</label><input id="competition"></div><div><label for="kickoff">Kickoff and timezone</label><input id="kickoff" placeholder="e.g. 2026-12-20T18:00:00+03:00 (Uganda time)"></div>
+</div></section>
+<section class="panel"><h2>2. Verified model inputs</h2><p class="small">Enter expected goals only when sourced. This Poisson baseline does not validate xG quality.</p><div class="grid">
+<div><label for="hxg">Home expected goals (0–5) *</label><input id="hxg" type="number" min="0" max="5" step=".01" required></div>
+<div><label for="axg">Away expected goals (0–5) *</label><input id="axg" type="number" min="0" max="5" step=".01" required></div>
+<div><label for="statsSource">Statistics source name / URL *</label><input id="statsSource" required></div>
+<div><label for="statsTimestamp">Statistics checked at *</label><input id="statsTimestamp" type="datetime-local" required></div>
+</div>
+<label class="check"><input id="statsConfirmed" type="checkbox" required><span>I have checked the xG/performance inputs against the named source.</span></label>
+<div class="grid"><div><label for="teamNewsSource">Team-news source *</label><input id="teamNewsSource" required></div><div><label for="injuryStatus">Verified injuries / suspensions status *</label><input id="injuryStatus" placeholder="e.g. Official report: no absences" required></div><div><label for="lineupStatus">Confirmed lineup status *</label><input id="lineupStatus" placeholder="e.g. Official starting XI confirmed" required></div></div><label class="check"><input id="teamNewsConfirmed" type="checkbox" required><span>I checked the named source for injuries, suspensions and confirmed starting lineups.</span></label>
+</section>
+<section class="panel"><h2>3. Bookmaker odds</h2><div class="grid">
+<div><label for="oddsSource">Bookmaker / odds source *</label><input id="oddsSource" required></div>
+<div><label for="oddsTimestamp">Odds captured at *</label><input id="oddsTimestamp" type="datetime-local" required></div>
+</div><label class="check"><input id="oddsConfirmed" type="checkbox" required><span>I verified these exact prices with the named bookmaker at the timestamp above.</span></label>
+<h2>1X2 decimal odds (all three required)</h2><div class="grid3">
+<div><label for="oh">Home win</label><input id="oh" type="number" min="1.01" step=".01" required></div><div><label for="od">Draw</label><input id="od" type="number" min="1.01" step=".01" required></div><div><label for="oa">Away win</label><input id="oa" type="number" min="1.01" step=".01" required></div>
+</div><h2>Over/Under 2.5 odds</h2><div class="grid">
+<div><label for="over">Over 2.5</label><input id="over" type="number" min="1.01" step=".01" required></div><div><label for="under">Under 2.5</label><input id="under" type="number" min="1.01" step=".01" required></div>
+</div><h2>BTTS odds</h2><div class="grid">
+<div><label for="bttsYes">BTTS Yes</label><input id="bttsYes" type="number" min="1.01" step=".01" required></div><div><label for="bttsNo">BTTS No</label><input id="bttsNo" type="number" min="1.01" step=".01" required></div>
+</div></section>
+<section class="panel"><h2>4. Bankroll and stake limits</h2><div class="grid">
+<div><label for="bankroll">Bankroll amount *</label><input id="bankroll" type="number" min=".01" step=".01" required></div>
+<div><label for="currency">Currency</label><input id="currency" value="UGX"></div>
+</div><p class="small">Fixed policy: 0.25 fractional Kelly, maximum 2% bankroll per single, no parlays. These limits cannot be increased in this interface.</p></section>
+<section class="panel"><button id="run" type="submit">Run verified analysis</button><p id="status" role="status" aria-live="polite" class="small">No analysis run yet.</p></section>
+</form>
+<section class="panel" id="results" hidden><h2>Analysis results</h2><div id="summary"></div><div id="tables"></div></section>
+<p class="small">Model output is not a guarantee of results. User-provided confirmations are not independently authenticated. Bet responsibly.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const num=id=>Number($(id).value);
+const PREDICTION_KEY="bensBetPreMatchPredictionsV1";
+function savePreMatchPrediction(data){
+ const kickoffText=$("kickoff").value.trim(),kickoffMs=Date.parse(kickoffText);
+ const fair=data.fairProbabilities;
+ if(!Number.isFinite(kickoffMs)||kickoffMs<=Date.now()||!fair)return false;
+ const home=$("home").value.trim(),away=$("away").value.trim();
+ if(!home||!away)return false;
+ const candidates=[["HOME",fair.home],["DRAW",fair.draw],["AWAY",fair.away]].filter(x=>Number.isFinite(x[1]));
+ if(candidates.length!==3)return false;
+ candidates.sort((x,y)=>y[1]-x[1]);
+ const record={id:home.toLowerCase()+"|"+away.toLowerCase()+"|"+new Date(kickoffMs).toISOString(),home,away,prediction:candidates[0][0],fairProbabilities:fair,kickoff:new Date(kickoffMs).toISOString(),recordedAt:new Date().toISOString(),model:data.model||"Poisson baseline"};
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(PREDICTION_KEY)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
+ rows=rows.filter(x=>x.id!==record.id);rows.push(record);
+ localStorage.setItem(PREDICTION_KEY,JSON.stringify(rows));
+ return record;
+}
+function td(row,keys){const tr=document.createElement("tr");for(const key of keys){const cell=document.createElement("td");let value=row[key];if(typeof value==="number"){if(["odds"].includes(key))value=value.toFixed(2);else if(key==="stakeAmount")value=value===null?"UNVERIFIED":value.toFixed(2);else value=(value*100).toFixed(2)+"%"}cell.textContent=value??"UNVERIFIED";tr.appendChild(cell)}return tr}
+$("analysis-form").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("run");button.disabled=true;$("status").textContent="Analysing inputs…";$("results").hidden=true;
+ const localTime=id=>{const value=$(id).value;return value?new Date(value).toISOString():""};
+ const payload={
+  homeTeam:$("home").value,awayTeam:$("away").value,competition:$("competition").value,kickoff:$("kickoff").value,
+  homeXg:num("hxg"),awayXg:num("axg"),bankroll:num("bankroll"),currency:$("currency").value,
+  fractionalKelly:.25,maxStakePct:.02,
+  verification:{statsConfirmed:$("statsConfirmed").checked,statsSource:$("statsSource").value,statsTimestamp:localTime("statsTimestamp"),teamNewsConfirmed:$("teamNewsConfirmed").checked,teamNewsSource:$("teamNewsSource").value,injuryStatus:$("injuryStatus").value,lineupStatus:$("lineupStatus").value,oddsConfirmed:$("oddsConfirmed").checked,oddsSource:$("oddsSource").value,oddsTimestamp:localTime("oddsTimestamp")},
+  odds:{oneXtwo:{home:num("oh"),draw:num("od"),away:num("oa")},totals:{over:num("over"),under:num("under")},btts:{yes:num("bttsYes"),no:num("bttsNo")}}
+ };
+ try{
+  const response=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();let savedPrediction=null;if(response.ok&&data.fairProbabilities)savedPrediction=savePreMatchPrediction(data);$("results").hidden=false;
+  $("summary").textContent=data.status+" · "+data.decision+(data.missing?.length?" · Missing: "+data.missing.join("; "):"");
+  $("summary").className=data.decision==="NO BET"?"bad":"good";
+  $("tables").replaceChildren();
+  if(data.markets){for(const group of data.markets){const heading=document.createElement("h3");heading.textContent=group.market+" · "+group.status+(group.overround!==undefined?" · Overround "+(group.overround*100).toFixed(2)+"%":"");$("tables").appendChild(heading);if(group.strongestCase){const note=document.createElement("p");note.textContent="Strongest model case: "+group.strongestCase+" Countercase: "+group.countercase;$("tables").appendChild(note)}const wrap=document.createElement("div");wrap.className="tablewrap";const table=document.createElement("table");const head=document.createElement("tr");["Outcome","Odds","Raw implied","No-vig implied","Fair","Edge","EV","Stake %","Stake amount","Decision","Key risk"].forEach(s=>{const th=document.createElement("th");th.textContent=s;head.appendChild(th)});table.appendChild(head);for(const row of group.rows){const display={outcome:row.market,odds:row.odds,raw:row.impliedProbability,noVig:row.noVigProbability,fair:row.fairProbability,edge:row.edge,ev:row.ev,stakePercent:row.stakePercent,stakeAmount:row.stakeAmount,decision:row.decision,keyRisk:row.keyRisk};table.appendChild(td(display,["outcome","odds","raw","noVig","fair","edge","ev","stakePercent","stakeAmount","decision","keyRisk"]))}wrap.appendChild(table);$("tables").appendChild(wrap)}}
+  else if(data.missing){const list=document.createElement("ul");for(const item of data.missing){const li=document.createElement("li");li.textContent=item;list.appendChild(li)}$("tables").appendChild(list)}
+  $("status").textContent=response.ok?(savedPrediction?"Analysis completed. Pre-match bot prediction saved automatically.":"Analysis completed. Prediction not saved: enter a valid future kickoff time before analysing."):"Analysis stopped; review the missing inputs.";
+ }catch(error){$("status").textContent="Analysis service unavailable: "+error.message+" · Default: NO BET"}
+ finally{button.disabled=false}
+});
+</script></body></html>

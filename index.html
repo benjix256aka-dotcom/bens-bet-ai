@@ -25,21 +25,9 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 </style>
 </head>
 <body><main>
-<header><h1>⚽ Bens Bet AI</h1><p class="sub">Football probability dashboard · Poisson baseline</p></header>
-<div class="notice">Fixtures are fetched separately from OddsRelay. Match statistics, expected goals (xG), lineups, injuries and bookmaker odds are not connected. Enter xG yourself and verify it from reliable sources. Unverified or missing inputs mean NO BET.</div>
-<section class="panel" id="fixtures-panel">
-<h2>📅 Upcoming Match Fixtures</h2>
-<p class="small">Automatically updated from OddsRelay. Kickoff times shown in Uganda time (EAT).</p>
-<button id="refresh-fixtures" type="button">Refresh fixtures</button>
-<div id="fixtures-status" class="small" role="status" aria-live="polite">Loading verified fixtures…</div>
-<div id="fixtures-list"></div>
-</section>
-<section class="panel" id="odds-panel">
-<h2>💹 OddsRelay Uganda odds</h2>
-<p class="small">Preview the cost of retrieving Uganda football 1X2 bookmaker odds. This check does not download odds or spend paid tokens.</p>
-<button id="check-odds-cost" type="button">Check odds request cost</button>
-<div id="odds-cost-status" class="small" role="status" aria-live="polite">No odds request made.</div>
-</section>
+<header><h1>⚽ Bens Bet AI</h1><p><a href="/analysis.html" style="display:inline-block;padding:10px 14px;border-radius:9px;background:#67d5ad;color:#092218;text-decoration:none;font-weight:700">Open verified multi-market analysis →</a></p><p class="sub">Football probability dashboard · Poisson baseline</p></header>
+<div class="notice">Enter match details manually. Match statistics, expected goals (xG), lineups, injuries and bookmaker odds must be checked separately from reliable sources. Unverified or missing inputs mean NO BET.</div>
+<section class="panel" id="played-panel"><h2>🏁 Played Matches</h2><p class="small">Review completed matches, compare the bot’s recorded pre-match prediction with the final score, and track prediction accuracy.</p><a href="/played.html" style="display:inline-block;padding:11px 14px;border-radius:9px;background:#67d5ad;color:#092218;text-decoration:none;font-weight:750">Open Played Matches →</a></section>
 <section class="panel">
 <h2>Match details</h2>
 <div class="grid">
@@ -47,6 +35,7 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <div><label for="away">Away team</label><input id="away" placeholder="Away team"></div>
 <div><label for="hxg">Home expected goals (0–5)</label><input id="hxg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.40"></div>
 <div><label for="axg">Away expected goals (0–5)</label><input id="axg" type="number" min="0" max="5" step=".01" placeholder="e.g. 1.10"></div>
+<div><label for="kickoff">Match kickoff (date and time)</label><input id="kickoff" type="datetime-local"></div>
 </div>
 <label class="check"><input id="verified" type="checkbox"><span>I checked both xG values against reliable sources.</span></label>
 <h2>Optional 1X2 bookmaker odds</h2><p class="small">Enter all three decimal odds above 1.00, or leave all blank. Odds are not independently verified.</p>
@@ -61,58 +50,23 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <p class="small">This is a simple independent-Poisson calculator, not a trained or accuracy-validated machine-learning model. It does not fetch fixtures, statistics, injuries, lineups or live odds. Estimates are not guarantees. Bet responsibly.</p>
 </main>
 <script>
-async function loadFixtures(){
- const status=document.getElementById("fixtures-status"),list=document.getElementById("fixtures-list"),button=document.getElementById("refresh-fixtures");
- button.disabled=true;status.textContent="Loading upcoming fixtures…";list.innerHTML="";
- try{
-  const response=await fetch("/.netlify/functions/fixtures");
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Fixture provider unavailable.");
-  if(!Array.isArray(data.matches)||!data.matches.length){status.textContent="No scheduled fixtures returned for the next 7 days.";return}
-  status.textContent=data.matches.length+" scheduled fixture(s) · Source: OddsRelay · Uganda region";
-  list.innerHTML=data.matches.map(match=>{
-   const kickoff=new Date(match.commence_time);
-   const time=new Intl.DateTimeFormat("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"}).format(kickoff);
-   const home=String(match.home_team||"Unknown team"),away=String(match.away_team||"Unknown team");
-   const league=String(match.competition_key||match.sport_title||"Competition");
-   return '<article class="metric" style="margin-top:10px"><span class="small">'+league+' · '+time+' EAT</span><strong>'+home+' vs '+away+'</strong><button type="button" data-home="'+encodeURIComponent(home)+'" data-away="'+encodeURIComponent(away)+'" class="analyse-fixture">Analyse match</button></article>';
-  }).join("");
-  list.querySelectorAll(".analyse-fixture").forEach(button=>button.addEventListener("click",()=>{
-   document.getElementById("home").value=decodeURIComponent(button.dataset.home);
-   document.getElementById("away").value=decodeURIComponent(button.dataset.away);
-   document.getElementById("hxg").value="";document.getElementById("axg").value="";
-   document.getElementById("verified").checked=false;
-   document.getElementById("result").style.display="none";
-   document.getElementById("home").scrollIntoView({behavior:"smooth",block:"center"});
-  }));
- }catch(error){status.textContent="Fixtures unavailable: "+error.message+" Check the API key and try again."}
- finally{button.disabled=false}
-}
-document.getElementById("refresh-fixtures").addEventListener("click",loadFixtures);
-document.getElementById("check-odds-cost").addEventListener("click", async () => {
- const button = document.getElementById("check-odds-cost");
- const status = document.getElementById("odds-cost-status");
- button.disabled = true;
- status.textContent = "Checking the quote only…";
- try {
-  const response = await fetch("/.netlify/functions/odds-quote");
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "OddsRelay quote unavailable.");
-  status.textContent = "Quote only · Region: Uganda · Market: 1X2 · Cost: " +
-   (data.cost ?? "not supplied") + " tokens · Remaining: " +
-   (data.remaining ?? "not supplied") +
-   ". No paid odds request was made.";
- } catch (error) {
-  status.textContent = "Odds cost check unavailable: " + error.message;
- } finally {
-  button.disabled = false;
- }
-});
-loadFixtures();
 const el=id=>document.getElementById(id);
 function poisson(k,lambda){let p=Math.exp(-lambda);for(let i=1;i<=k;i++)p*=lambda/i;return p}
 function pct(x){return (100*x).toFixed(1)+"%"}
 function metric(label,value){return '<div class="metric"><span class="small">'+label+'</span><strong>'+value+'</strong></div>'}
+const PREDICTION_KEY="bensBetPreMatchPredictionsV1";
+function savePreMatchPrediction(home,away,kickoff,probabilities){
+ const kickoffMs=Date.parse(kickoff);
+ if(!Number.isFinite(kickoffMs)||kickoffMs<=Date.now())return false;
+ const candidates=[["HOME",probabilities.home],["DRAW",probabilities.draw],["AWAY",probabilities.away]];
+ if(candidates.some(x=>!Number.isFinite(x[1])))return false;
+ candidates.sort((a,b)=>b[1]-a[1]);
+ const record={id:home.toLowerCase()+"|"+away.toLowerCase()+"|"+new Date(kickoffMs).toISOString(),home,away,prediction:candidates[0][0],fairProbabilities:probabilities,kickoff:new Date(kickoffMs).toISOString(),recordedAt:new Date().toISOString(),model:"Poisson baseline dashboard"};
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(PREDICTION_KEY)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
+ rows=rows.filter(x=>x.id!==record.id);rows.push(record);
+ localStorage.setItem(PREDICTION_KEY,JSON.stringify(rows));
+ return record;
+}
 el("calculate").addEventListener("click",()=>{
  const home=el("home").value.trim(),away=el("away").value.trim();
  const hx=el("hxg").value,ax=el("axg").value,verified=el("verified").checked;
@@ -133,6 +87,8 @@ el("calculate").addEventListener("click",()=>{
  let decision="NO BET",extra="Probabilities calculated, but no bookmaker odds were entered.";
  let oddsHtml="";
  if(all){const o=odds.map(Number),imp=o.map(x=>1/x),sum=imp.reduce((x,y)=>x+y,0),probs=[wh,dr,wa],edges=probs.map((p,i)=>p-imp[i]/sum),idx=edges.indexOf(Math.max(...edges)),market=["Home","Draw","Away"][idx];decision=edges[idx]>0?"REVIEW ONLY":"NO BET";extra="Odds were entered by you and have not been independently verified.";oddsHtml='<h2>Odds comparison</h2><p>Largest model edge: <b>'+market+'</b> · '+(edges[idx]*100).toFixed(2)+' percentage points</p><p>Bookmaker overround: '+((sum-1)*100).toFixed(2)+'%</p>'}
- out.innerHTML='<p class="status">'+decision+'</p><p>'+extra+'</p><h2>'+home+' vs '+away+' · Model probabilities</h2><div class="metrics">'+metric("Home win",pct(wh))+metric("Draw",pct(dr))+metric("Away win",pct(wa))+metric("Over 2.5",pct(ov))+metric("Under 2.5",pct(un))+'</div><h2>Fair 1X2 odds</h2><div class="metrics">'+metric("Home",(1/wh).toFixed(2))+metric("Draw",(1/dr).toFixed(2))+metric("Away",(1/wa).toFixed(2))+'</div>'+oddsHtml+'<p class="small">Model estimates only. REVIEW ONLY is not a betting recommendation.</p>';
+ const saved=verified?savePreMatchPrediction(home,away,el("kickoff").value,{home:wh,draw:dr,away:wa}):false;
+ const saveNote=saved?"Pre-match prediction saved automatically to Played Matches.": "Prediction not saved: verify xG and enter a future kickoff date and time.";
+ out.innerHTML='<p class="status">'+decision+'</p><p>'+extra+'</p><p class="small">'+saveNote+'</p><h2>'+home+' vs '+away+' · Model probabilities</h2><div class="metrics">'+metric("Home win",pct(wh))+metric("Draw",pct(dr))+metric("Away win",pct(wa))+metric("Over 2.5",pct(ov))+metric("Under 2.5",pct(un))+'</div><h2>Fair 1X2 odds</h2><div class="metrics">'+metric("Home",(1/wh).toFixed(2))+metric("Draw",(1/dr).toFixed(2))+metric("Away",(1/wa).toFixed(2))+'</div>'+oddsHtml+'<p class="small">Model estimates only. REVIEW ONLY is not a betting recommendation.</p>';
 });
 </script></body></html>
