@@ -27,6 +27,13 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <body><main>
 <header><h1>⚽ Bens Bet AI</h1><p class="sub">Football probability dashboard · Poisson baseline</p></header>
 <div class="notice">No live data is connected. You must enter expected goals (xG) yourself and verify them from reliable sources. Unverified or missing inputs mean NO BET.</div>
+<section class="panel" id="fixtures-panel">
+<h2>📅 Upcoming Match Fixtures</h2>
+<p class="small">Automatically updated from football-data.org. Kickoff times shown in Uganda time (EAT).</p>
+<button id="refresh-fixtures" type="button">Refresh fixtures</button>
+<div id="fixtures-status" class="small" role="status" aria-live="polite">Loading verified fixtures…</div>
+<div id="fixtures-list"></div>
+</section>
 <section class="panel">
 <h2>Match details</h2>
 <div class="grid">
@@ -48,6 +55,35 @@ button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acce
 <p class="small">This is a simple independent-Poisson calculator, not a trained or accuracy-validated machine-learning model. It does not fetch fixtures, statistics, injuries, lineups or live odds. Estimates are not guarantees. Bet responsibly.</p>
 </main>
 <script>
+async function loadFixtures(){
+ const status=document.getElementById("fixtures-status"),list=document.getElementById("fixtures-list"),button=document.getElementById("refresh-fixtures");
+ button.disabled=true;status.textContent="Loading upcoming fixtures…";list.innerHTML="";
+ try{
+  const response=await fetch("/.netlify/functions/fixtures");
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Fixture provider unavailable.");
+  if(!Array.isArray(data.matches)||!data.matches.length){status.textContent="No scheduled fixtures returned for the next 7 days.";return}
+  status.textContent=data.matches.length+" scheduled fixture(s) · Source: football-data.org";
+  list.innerHTML=data.matches.map(match=>{
+   const kickoff=new Date(match.utcDate);
+   const time=new Intl.DateTimeFormat("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"}).format(kickoff);
+   const home=String(match.homeTeam?.name||"Unknown team"),away=String(match.awayTeam?.name||"Unknown team");
+   const league=String(match.competition?.name||"Competition");
+   return '<article class="metric" style="margin-top:10px"><span class="small">'+league+' · '+time+' EAT</span><strong>'+home+' vs '+away+'</strong><button type="button" data-home="'+encodeURIComponent(home)+'" data-away="'+encodeURIComponent(away)+'" class="analyse-fixture">Analyse match</button></article>';
+  }).join("");
+  list.querySelectorAll(".analyse-fixture").forEach(button=>button.addEventListener("click",()=>{
+   document.getElementById("home").value=decodeURIComponent(button.dataset.home);
+   document.getElementById("away").value=decodeURIComponent(button.dataset.away);
+   document.getElementById("hxg").value="";document.getElementById("axg").value="";
+   document.getElementById("verified").checked=false;
+   document.getElementById("result").style.display="none";
+   document.getElementById("home").scrollIntoView({behavior:"smooth",block:"center"});
+  }));
+ }catch(error){status.textContent="Fixtures unavailable: "+error.message+" Check the API key and try again."}
+ finally{button.disabled=false}
+}
+document.getElementById("refresh-fixtures").addEventListener("click",loadFixtures);
+loadFixtures();
 const el=id=>document.getElementById(id);
 function poisson(k,lambda){let p=Math.exp(-lambda);for(let i=1;i<=k;i++)p*=lambda/i;return p}
 function pct(x){return (100*x).toFixed(1)+"%"}
