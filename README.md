@@ -2,31 +2,25 @@
 
 A conservative football probability dashboard using a transparent independent-Poisson baseline.
 
-## What is included
+## Deploy on Netlify
 
-- `predict.py`: probability engine for 1X2 and over/under 2.5 goals.
-- `dashboard.py`: Streamlit web dashboard.
-- `tests/test_predict.py`: automated tests for key safety checks.
-- `requirements.txt`: dashboard dependency.
+1. Sign in to https://app.netlify.com/ with GitHub.
+2. Choose **Add new project** → **Import an existing project**.
+3. Choose GitHub and authorize Netlify to access `benjix256aka-dotcom/bens-bet-ai`.
+4. Select the `main` branch.
+5. Set **Build command** to blank (no build command is needed).
+6. Set **Publish directory** to `.`.
+7. Deploy the site.
 
-## Run locally
+Netlify will publish the static dashboard from `index.html`. After deployment, Netlify will show the website URL.
 
-Use Python 3.10 or newer.
+## Files
 
-```bash
-python -m pip install -r requirements.txt
-streamlit run dashboard.py
-```
-
-## Deploy on Streamlit Community Cloud
-
-1. Sign in at https://share.streamlit.io/ using the GitHub account that can access this repository.
-2. Choose **Create app**.
-3. Select repository `benjix256aka-dotcom/bens-bet-ai` and branch `main`.
-4. Set the main file path to `dashboard.py`.
-5. Select **Deploy** and wait for the build to finish.
-
-The app should then provide a public web address that you can open on your phone. Keep the repository public, or grant Streamlit access if it is private.
+- `index.html`: mobile-friendly browser dashboard (static hosting).
+- `netlify.toml`: Netlify publish configuration.
+- `predict.py`: Python probability engine.
+- `tests/test_predict.py`: automated Python tests.
+- `requirements.txt`: retained for local Streamlit development; Netlify does not install it for this static site.
 
 ## Important limitations
 
