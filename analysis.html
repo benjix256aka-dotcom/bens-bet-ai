@@ -7,6 +7,7 @@
 <a class="back" href="/">← Dashboard</a>
 <header style="margin-top:18px"><h1>Verified Match Analysis</h1><p class="muted">1X2 · Over/Under 2.5 · BTTS · strict NO BET controls</p></header>
 <div class="danger">This calculator does not independently verify manually entered statistics or bookmaker odds. You must supply source names, timestamps and confirmations. Missing required inputs produce UNVERIFIED / NO BET. Odds must be from the last 30 minutes.</div>
+<section class="panel" id="fixtures-panel"><h2>📅 Match fixtures</h2><p class="small">Upcoming football fixtures from OddsRelay. Times are shown in Uganda time (EAT). Select a match to fill the analysis form; fixture listing does not verify odds or team news.</p><button id="refresh-fixtures" type="button">Refresh fixtures</button><p id="fixtures-status" class="small" role="status" aria-live="polite">Loading fixtures…</p><div id="fixtures-list"></div></section>
 <form id="analysis-form">
 <section class="panel"><h2>1. Match details</h2><div class="grid">
 <div><label for="home">Home team *</label><input id="home" required></div><div><label for="away">Away team *</label><input id="away" required></div>
@@ -67,4 +68,38 @@ $("analysis-form").addEventListener("submit",async event=>{
  }catch(error){$("status").textContent="Analysis service unavailable: "+error.message+" · Default: NO BET"}
  finally{button.disabled=false}
 });
+</script><script>
+async function loadAnalysisFixtures(){
+ const button=document.getElementById("refresh-fixtures"),status=document.getElementById("fixtures-status"),list=document.getElementById("fixtures-list");
+ button.disabled=true;status.textContent="Loading fixtures…";list.replaceChildren();
+ try{
+  const response=await fetch("/.netlify/functions/fixtures");
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Fixture provider unavailable.");
+  if(!Array.isArray(data.matches)||!data.matches.length){status.textContent="No scheduled fixtures returned for the next 7 days.";return}
+  status.textContent=data.matches.length+" upcoming fixture(s) · OddsRelay · "+new Date(data.updatedAt).toLocaleString("en-UG",{timeZone:"Africa/Kampala"});
+  for(const match of data.matches){
+   const card=document.createElement("article");card.className="box";card.style.cssText="background:#101827;border:1px solid #34465d;border-radius:10px;padding:12px;margin:10px 0";
+   const meta=document.createElement("p");meta.className="small";
+   const kickoff=new Date(match.commence_time);
+   meta.textContent=(match.competition_key||match.sport_title||"Football")+" · "+(Number.isFinite(kickoff.getTime())?kickoff.toLocaleString("en-UG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Kampala"})+" EAT":"Kickoff UNVERIFIED");
+   const title=document.createElement("strong");title.textContent=(match.home_team||"Home team UNVERIFIED")+" vs "+(match.away_team||"Away team UNVERIFIED");
+   const choose=document.createElement("button");choose.type="button";choose.textContent="Select match";
+   choose.addEventListener("click",()=>{
+    document.getElementById("home").value=match.home_team||"";
+    document.getElementById("away").value=match.away_team||"";
+    document.getElementById("competition").value=match.competition_key||match.sport_title||"";
+    document.getElementById("kickoff").value=Number.isFinite(kickoff.getTime())?kickoff.toLocaleString("en-GB",{timeZone:"Africa/Kampala",dateStyle:"medium",timeStyle:"short"})+" EAT":"UNVERIFIED";
+    document.getElementById("hxg").value="";document.getElementById("axg").value="";
+    document.getElementById("statsConfirmed").checked=false;document.getElementById("teamNewsConfirmed").checked=false;document.getElementById("oddsConfirmed").checked=false;
+    document.getElementById("results").hidden=true;
+    document.getElementById("home").scrollIntoView({behavior:"smooth",block:"center"});
+   });
+   card.append(meta,title,choose);list.append(card);
+  }
+ }catch(error){status.textContent="Fixtures unavailable: "+error.message+". Check the OddsRelay key and try again."}
+ finally{button.disabled=false}
+}
+document.getElementById("refresh-fixtures").addEventListener("click",loadAnalysisFixtures);
+loadAnalysisFixtures();
 </script></body></html>
