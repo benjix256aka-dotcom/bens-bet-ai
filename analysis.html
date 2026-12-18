@@ -52,7 +52,7 @@ $("analysis-form").addEventListener("submit",async event=>{
   homeTeam:$("home").value,awayTeam:$("away").value,competition:$("competition").value,kickoff:$("kickoff").value,
   homeXg:num("hxg"),awayXg:num("axg"),bankroll:num("bankroll"),currency:$("currency").value,
   fractionalKelly:.25,maxStakePct:.02,
-  verification:{statsConfirmed:$("statsConfirmed").checked,statsSource:$("statsSource").value,statsTimestamp:localTime("statsTimestamp"),teamNewsConfirmed:$("teamNewsConfirmed").checked,oddsConfirmed:$("oddsConfirmed").checked,oddsSource:$("oddsSource").value,oddsTimestamp:localTime("oddsTimestamp")},
+  verification:{statsConfirmed:$("statsConfirmed").checked,statsSource:$("statsSource").value,statsTimestamp:localTime("statsTimestamp"),teamNewsConfirmed:$("teamNewsConfirmed").checked,teamNewsSource:$("teamNewsSource").value,injuryStatus:$("injuryStatus").value,lineupStatus:$("lineupStatus").value,oddsConfirmed:$("oddsConfirmed").checked,oddsSource:$("oddsSource").value,oddsTimestamp:localTime("oddsTimestamp")},
   odds:{oneXtwo:{home:num("oh"),draw:num("od"),away:num("oa")},totals:{over:num("over"),under:num("under")},btts:{yes:num("bttsYes"),no:num("bttsNo")}}
  };
  try{
